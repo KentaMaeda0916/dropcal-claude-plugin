@@ -38,6 +38,7 @@ tell application "Dropcal" to fetch reminders tab "today"
 ```
 
 - `tab` (optional): `"today"`, `"no due date"`, `"all"`, or the name of a saved filter shown in Dropcal. Without it, the tab currently selected in Dropcal is used, so pass `tab` whenever the answer depends on which tab it is.
+  Any tab, `all` included, can be hidden in Dropcal's settings, and a hidden tab cannot be read (error 1005). Don't assume `all` exists.
 - Returns `{"tab", "reminders": [{"id", "title", "list", "listId", "due", "allDay", "priority", "notes", "url"}]}`.
 - `priority` is the EventKit value: 0 none, 1–4 high, 5 medium, 6–9 low.
 - An empty result is a normal answer: if the user asked "what's due today?" and `reminders` is empty, just say there are none. Only when the user is looking for a specific reminder or event and it isn't in the result, add that it may be in a list, tab or calendar hidden in Dropcal, which Dropcal cannot read.
@@ -103,10 +104,10 @@ A failed command exits non-zero and prints `execution error: <message> (<number>
 | 1002 | Range end is not after its start | Swap or fix `from` / `to`. |
 | 1003 | Range is longer than 366 days | Split into several calls and merge the results. |
 | 1004 | Unknown view name | Use `year`, `month`, `week` or `day`. |
-| 1005 | No visible tab with that name | Use `today`, `no due date`, `all`, or a saved filter name exactly as shown in Dropcal; ask the user if unsure. |
+| 1005 | No visible tab with that name | Pick a tab name from the list in the error message (for example `Tabs shown in Dropcal: "today", "no due date", "Work".`) and use it exactly as written. If the message lists no tab names (older Dropcal), try `today` and `no due date`, and ask the user for the names of their saved filters. |
 | 1006 | The view needs Dropcal Pro | Tell the user; offer `month` instead. Do not retry. |
 | 1007 | The view is not available on this Mac | Use another view. |
-| 1008 | No reminder with that id is shown in Dropcal | Run `fetch reminders` again (for example with `tab "all"`) and use an id from that result. |
+| 1008 | No reminder with that id is shown in Dropcal | Fetch again and use an id from the new result: first `fetch reminders tab "all"`. If that returns 1005 (the `all` tab is hidden), fetch each tab listed in the 1005 message in turn until you find the reminder. If it is in none of them, tell the user it isn't shown in Dropcal. |
 | 1009 | The reminder is in a read-only list | Tell the user it cannot be changed from Dropcal. |
 | 1010 | Dropcal could not save the change | Tell the user to check Dropcal; do not retry in a loop. |
 | 1011 | Dropcal has no access to Reminders or Calendars (named in the message) | Tell the user to allow Dropcal in System Settings > Privacy & Security > Reminders / Calendars. |

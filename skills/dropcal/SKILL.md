@@ -15,9 +15,10 @@ osascript -e 'tell application "Dropcal" to fetch reminders'
 
 - Use single quotes around the script and double quotes for AppleScript strings inside it.
 - Pass a multi-line script with several `-e` arguments or a quoted heredoc (`osascript <<'EOF' ... EOF`).
-- **Run osascript outside the Claude Code sandbox.** Inside it, Apple events fail with error `-10004` (privilege violation). If you see `-10004`, rerun the same command with the sandbox disabled.
+- **Run osascript outside the Claude Code sandbox from the first call** (for example, Bash with `dangerouslyDisableSandbox: true`). Inside the sandbox, Apple events always fail with error `-10004` (privilege violation), so don't try it there first.
+- If more than one copy of Dropcal is installed (for example a development build and the App Store version), `tell application "Dropcal"` may reach a copy without these commands and fail with `-1728` or "doesn't understand". Address the right copy by path instead: `tell application "/Applications/Dropcal.app" to fetch reminders`. Find copies with `mdfind "kMDItemCFBundleIdentifier == '*timedrop*'c"` and ask the user which one to use if unsure.
 - The first call from a terminal shows a macOS prompt asking to let the terminal control Dropcal. Error `-1743` means that permission was denied; tell the user to turn it on in System Settings > Privacy & Security > Automation (their terminal app > Dropcal) and stop.
-- Error `-600` means Dropcal is not running and could not be launched; `-1728` / "doesn't understand" means the installed Dropcal is too old to have these commands. Tell the user instead of retrying.
+- Error `-600` means Dropcal is not running and could not be launched; `-1728` / "doesn't understand" means the copy of Dropcal that answered is too old to have these commands, or is the wrong copy (see above). Tell the user instead of retrying the same call.
 
 Parse the JSON from stdout (for example with `jq` or `python3 -c 'import json,sys; ...'`). Keys without a value are omitted, so treat every field except `id` as optional.
 
@@ -33,6 +34,7 @@ tell application "Dropcal" to fetch reminders tab "today"
 - `tab` (optional): `"today"`, `"no due date"`, `"all"`, or the name of a saved filter shown in Dropcal. Without it, the tab currently selected in Dropcal is used, so pass `tab` whenever the answer depends on which tab it is.
 - Returns `{"tab", "reminders": [{"id", "title", "list", "listId", "due", "allDay", "priority", "notes", "url"}]}`.
 - `priority` is the EventKit value: 0 none, 1–4 high, 5 medium, 6–9 low.
+- An empty `reminders` array, or a result without the reminder the user expects, does not mean it doesn't exist. Dropcal cannot read lists, tabs or calendars hidden in Dropcal, so when you report "none" or "not found", add that it may be in a list hidden in Dropcal.
 
 ### fetch events
 
@@ -91,7 +93,7 @@ A failed command exits non-zero and prints `execution error: <message> (<number>
 | Number | Meaning | What to do |
 |---|---|---|
 | 1000 | Dropcal is not ready (just launched, or the welcome walkthrough is open) | Wait a few seconds and retry once. If it persists, ask the user to open Dropcal's main window and finish the walkthrough. |
-| 1001 | Invalid or nonexistent date (including a time skipped by a daylight saving change) | Fix the format to `yyyy-MM-dd` or `yyyy-MM-ddTHH:mm` and retry. |
+| 1001 | Invalid or nonexistent date (including a time skipped by a daylight saving change) | If the format was wrong, fix it to `yyyy-MM-dd` or `yyyy-MM-ddTHH:mm` and retry. If the format was right but the date doesn't exist (for example `2026-02-30`, or a time skipped by daylight saving), don't pick another date yourself: ask the user which date they meant. |
 | 1002 | Range end is not after its start | Swap or fix `from` / `to`. |
 | 1003 | Range is longer than 366 days | Split into several calls and merge the results. |
 | 1004 | Unknown view name | Use `year`, `month`, `week` or `day`. |

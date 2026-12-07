@@ -1,0 +1,18 @@
+{
+  "$schema": "https://code.claude.com/schemas/marketplace.json",
+  "name": "dropcal",
+  "description": "Claude Code plugin for Dropcal, the Mac app that puts Apple Reminders on your calendar.",
+  "owner": {
+    "name": "Kenta Maeda",
+    "url": "https://github.com/KentaMaeda0916"
+  },
+  "plugins": [
+    {
+      "name": "dropcal",
+      "source": "./",
+      "description": "Read reminders and events from Dropcal for Mac, schedule reminders, and show dates, through Dropcal's AppleScript dictionary.",
+      "license": "MIT",
+      "keywords": ["dropcal", "reminders", "calendar", "applescript", "macos"]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "dropcal",
+  "description": "Read reminders and events from Dropcal for Mac, schedule reminders, and show dates, through Dropcal's AppleScript dictionary.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Kenta Maeda",
+    "url": "https://github.com/KentaMaeda0916"
+  },
+  "homepage": "https://timedrop.pages.dev/",
+  "repository": "https://github.com/KentaMaeda0916/dropcal-claude-plugin",
+  "license": "MIT",
+  "keywords": ["dropcal", "reminders", "calendar", "applescript", "macos"]
+}

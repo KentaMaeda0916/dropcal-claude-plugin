@@ -1,18 +1,19 @@
 ---
 name: dropcal
-description: Add a new reminder, move an existing reminder to another date or time, read reminders and calendar events, or show a date in Dropcal for Mac, by running Dropcal's AppleScript commands with osascript. Use when the user asks to add, create or put in a reminder ("remind me to…", "add X for tomorrow at 10"), to move a reminder they already have to another day or time, asks about their reminders, to-dos, schedule, agenda or free time, or asks to open a date in Dropcal. macOS only.
+description: Add a new reminder, move an existing reminder to another date or time, delete a reminder, read reminders and calendar events, or show a date in Dropcal for Mac, by running Dropcal's AppleScript commands with osascript. Use when the user asks to add, create or put in a reminder ("remind me to…", "add X for tomorrow at 10"), to move a reminder they already have to another day or time, to delete or remove a reminder, asks about their reminders, to-dos, schedule, agenda or free time, or asks to open a date in Dropcal. macOS only.
 ---
 
 # Dropcal
 
-Dropcal is a Mac app that shows Apple Reminders and Calendar side by side. Its AppleScript dictionary has five commands. Run them with `osascript`; every command returns JSON text.
+Dropcal is a Mac app that shows Apple Reminders and Calendar side by side. Its AppleScript dictionary has six commands. Run them with `osascript`; every command returns JSON text.
 
 ## Pick the command first
 
 | The user wants to… | Command | Look anything up first? |
 |---|---|---|
 | **add / create / put in** a reminder ("add 'Test' tomorrow at 10") | `add reminder` | **No.** Don't fetch reminders to look for an existing one. Run `add reminder` directly. |
-| **move** a reminder they already have to another day or time ("move 'Test' to Friday") | `schedule reminder` | Yes: `fetch reminders` to get its `id`. |
+| **move** a reminder they already have to another day or time ("move 'Test' to Friday") | `schedule reminder` | Yes: find its `id` (see Finding an existing reminder). |
+| **delete / remove** a reminder | `delete reminder` | Yes: find its `id` (see Finding an existing reminder). |
 | see reminders | `fetch reminders` | No. |
 | see events, the schedule, free time | `fetch events` | No. |
 | open a date in Dropcal | `show calendar` | No. |
@@ -28,9 +29,9 @@ NEED="add reminder"   # the command this task needs
 DROPCAL=$( { lsappinfo list | awk '/\) "Dropcal" ASN:/{f=1} f&&/bundle path=/{sub(/.*bundle path="/,"");sub(/".*/,"");print;f=0}'; echo /Applications/Dropcal.app; } | while IFS= read -r p; do grep -qs "name=\"$NEED\"" "$p/Contents/Resources/Dropcal.sdef" && { echo "$p"; break; }; done ); echo "${DROPCAL:-none}"
 ```
 
-Set `NEED` to the command the task uses (`add reminder`, `fetch reminders`, …). It takes the first running Dropcal whose dictionary has that command, otherwise `/Applications/Dropcal.app` if its dictionary has it.
+Set `NEED` to the command the task uses (`add reminder`, `delete reminder`, `fetch reminders`, …). It takes the first running Dropcal whose dictionary has that command, otherwise `/Applications/Dropcal.app` if its dictionary has it.
 
-- If it prints `none`, stop and tell the user: this needs a Dropcal for Mac release after 2.6.1 with AppleScript support (not released yet), and for `add reminder` a build that includes it. Don't try `tell application "Dropcal"` anyway, and don't search the disk with `mdfind`: on a developer's Mac it returns hundreds of build products.
+- If it prints `none`, stop and tell the user: this needs a Dropcal for Mac release after 2.6.1 with AppleScript support (not released yet), and for `add reminder` or `delete reminder` a build that includes it. Don't try `tell application "Dropcal"` anyway, and don't search the disk with `mdfind`: on a developer's Mac it returns hundreds of build products.
 
 **2. Call it by path.**
 
@@ -54,6 +55,17 @@ osascript -e "tell application \"$DROPCAL\" to fetch reminders"
 
 Parse the JSON from stdout (for example with `jq` or `python3 -c 'import json,sys; ...'`). Keys without a value are omitted, so treat every field except `id` as optional.
 
+## Finding an existing reminder
+
+To move or delete a reminder, find its `id` like this:
+
+1. Run `fetch reminders tab "all"` straight away. `all` returns every open reminder in the lists shown in Dropcal, including ones due later, even when the `all` tab is hidden or set to leave dated reminders out. Don't look in `today` or `no due date` first.
+2. Match the title the user gave. If more than one reminder matches, use what the user said about it ("the one I added for tomorrow at 10") and compare it with each `due`.
+3. Never put forward a reminder whose date or time doesn't match what the user said, even if the title does.
+4. If one reminder is left, use it. If several are left, or none, list the candidates with title, list and due date, and ask which one. Don't guess.
+
+Completed reminders and reminders snoozed with "later" aren't in `all`, and can't be moved or deleted.
+
 ## Commands
 
 ### add reminder
@@ -76,10 +88,20 @@ schedule reminder identifier "<id>" at "2026-12-08"
 schedule reminder identifier "<id>" at "2026-12-08T15:30"
 ```
 
-- Moves an **existing** reminder. It works like dropping the reminder on the calendar in Dropcal: a date makes it due all day; a date and time makes it due at that time. The reminder stays in its list.
-- **Always get the `id` from `fetch reminders` first.** Never guess an id or reuse one from an earlier session; ids from anywhere else fail with 1008.
+- Moves an **existing** reminder. Get its `id` as in Finding an existing reminder. It works like dropping the reminder on the calendar in Dropcal: a date makes it due all day; a date and time makes it due at that time. The reminder stays in its list.
+- Never guess an id or reuse one from an earlier session; an id that isn't in `fetch reminders tab "all"` fails with 1008.
 - Returns `{"id", "due", "allDay", "changed"}`. `changed: false` means the reminder was already due then, and nothing was written.
 - The change goes on Dropcal's undo stack (⌘Z in Dropcal).
+
+### delete reminder
+
+```applescript
+delete reminder identifier "<id>"
+```
+
+- Deletes an open reminder, the same as deleting it in Dropcal. Get the `id` as in Finding an existing reminder (or from `add reminder`'s result).
+- Returns `{"id", "title"}`.
+- It can be undone in Dropcal with ⌘Z. After deleting, tell the user so: "You can undo this in Dropcal with ⌘Z."
 
 ### fetch reminders
 
@@ -89,9 +111,10 @@ fetch reminders tab "today"
 ```
 
 - Returns `{"tab", "tabs", "reminders": [{"id", "title", "list", "listId", "due", "allDay", "priority", "notes", "url"}]}`. `tabs` lists the tab names you can pass, exactly as the user has them in Dropcal.
-- `tab` (optional): one of the names in `tabs`. Without it, the tab currently selected in Dropcal is used. Any tab, `all` included, can be hidden in Dropcal's settings, and a hidden tab can't be read. So don't guess tab names: when you need a particular tab, run `fetch reminders` without `tab` first and choose from its `tabs`.
+- `tab` (optional): `today`, `no due date`, `all`, or the name of a saved filter; `tabs` in any result lists them all, including tabs hidden in Dropcal's settings, which can still be read. Without `tab`, the tab currently selected in Dropcal is used, so pass it whenever the answer depends on which tab it is. For a saved filter, take the name from `tabs` rather than guessing.
+- `all` returns every open reminder in the lists shown in Dropcal, including ones due later. Completed reminders and ones snoozed with "later" aren't included.
 - `priority` is the EventKit value: 0 none, 1–4 high, 5 medium, 6–9 low.
-- An empty result is a normal answer: if the user asked "what's due today?" and `reminders` is empty, just say there are none. Only when the user is looking for a specific reminder and it isn't in the result, add that it may be in a list or tab hidden in Dropcal, which can't be read.
+- An empty result is a normal answer: if the user asked "what's due today?" and `reminders` is empty, just say there are none. Only when the user is looking for a specific reminder and it isn't in the result, add that it may be in a list hidden in Dropcal, which can't be read.
 
 ### fetch events
 
@@ -123,14 +146,15 @@ show calendar on "2026-12-24" view "week"
 
 ## What Dropcal can see
 
-Results contain only the lists, tabs and calendars that are visible in Dropcal, and new reminders can only go to lists shown in Dropcal. If the user expects something that is missing, it may be hidden in Dropcal's settings; say so rather than concluding it doesn't exist.
+Results contain only the lists and calendars that are visible in Dropcal (tabs hidden in Dropcal can still be read), and new reminders can only go to lists shown in Dropcal. If the user expects something that is missing, it may be hidden in Dropcal's settings; say so rather than concluding it doesn't exist.
 
 ## Before writing
 
-`add reminder` and `schedule reminder` change the user's Reminders, which sync to their other devices.
+`add reminder`, `schedule reminder` and `delete reminder` change the user's Reminders, which sync to their other devices.
 
 - **add reminder**: when the user's request already gives the title and the date or time ("add 'Test' tomorrow at 10"), that request is the go-ahead. Run it without asking again, then report what was created. Ask first only when you had to guess something the user didn't say, such as which of several lists, or what "this afternoon" means.
 - **schedule reminder**: you picked the reminder from a search, so tell the user which reminder (title and list) will be due when, and wait for a clear yes. Moving several reminders needs one confirmation that lists all of them.
+- **delete reminder**: always confirm first, even when the user named the reminder. Show which reminder will be deleted (title, list and due date) and wait for a clear yes. To delete several, list them all and ask once.
 - Reading (`fetch reminders`, `fetch events`) and `show calendar` need no confirmation.
 
 ## Errors
@@ -148,11 +172,11 @@ A failed command exits non-zero and prints `execution error: <message> (<number>
 | 1002 | Range end is not after its start | Swap or fix `from` / `to`. |
 | 1003 | Range is longer than 366 days | Split into several calls and merge the results. |
 | 1004 | Unknown view name | Use `year`, `month`, `week` or `day`. |
-| 1005 | No visible tab with that name | Choose from `tabs` in a `fetch reminders` result, or from the names listed in the error message, exactly as written. |
+| 1005 | No tab with that name | Choose from `tabs` in a `fetch reminders` result, or from the names listed in the error message, exactly as written. |
 | 1006 | The view needs Dropcal Pro | Tell the user; offer `month` instead. Do not retry. |
 | 1007 | The view is not available on this Mac | Use another view. |
-| 1008 | No reminder with that id is shown in Dropcal | Run `fetch reminders` again and use an id from the new result. If it isn't in the current tab, fetch each name in `tabs` in turn until you find it. If it is in none of them, tell the user it isn't shown in Dropcal. |
-| 1009 | The reminder is in a read-only list | Tell the user it can't be changed from Dropcal. |
+| 1008 | No open reminder with that id in the lists shown in Dropcal | Run `fetch reminders tab "all"` again and use an id from it. If the reminder isn't there, it is completed, snoozed, deleted or in a list hidden in Dropcal; tell the user. |
+| 1009 | The reminder is in a read-only list | Tell the user it can't be changed or deleted from Dropcal. |
 | 1010 | Dropcal could not save the change | Tell the user to check Dropcal; don't retry in a loop. |
 | 1011 | Dropcal has no access to Reminders or Calendars (named in the message) | Tell the user to allow Dropcal in System Settings > Privacy & Security > Reminders / Calendars. |
 | 1012 | The title is empty | Ask the user what the reminder should say. |

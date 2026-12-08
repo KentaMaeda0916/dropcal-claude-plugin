@@ -12,7 +12,7 @@ Ask things like:
 
 ## Requirements
 
-- macOS with **Dropcal for Mac 2.7 or later (not released yet)**, which adds the AppleScript commands ([KentaMaeda0916/TimeDrop#1234](https://github.com/KentaMaeda0916/TimeDrop/pull/1234)). The current release, 2.6.1, has no AppleScript dictionary, so the skill tells you it needs 2.7 and stops.
+- macOS with **a Dropcal for Mac release after 2.6.1 with AppleScript support (not released yet)** ([KentaMaeda0916/TimeDrop#1234](https://github.com/KentaMaeda0916/TimeDrop/pull/1234)). The current release, 2.6.1, has no AppleScript dictionary, so the skill tells you it needs a newer Dropcal and stops.
 - [Claude Code](https://claude.com/claude-code).
 - Week, day and year views in `show calendar` need Dropcal Pro. Everything else works on the free version.
 

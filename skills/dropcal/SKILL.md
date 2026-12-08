@@ -30,7 +30,7 @@ DROPCAL=$( { lsappinfo list | awk '/\) "Dropcal" ASN:/{f=1} f&&/bundle path=/{su
 
 Set `NEED` to the command the task uses (`add reminder`, `fetch reminders`, …). It takes the first running Dropcal whose dictionary has that command, otherwise `/Applications/Dropcal.app` if its dictionary has it.
 
-- If it prints `none`, stop and tell the user: this needs a Dropcal for Mac with AppleScript support (2.7 or later), and for `add reminder` a build that includes it. Don't try `tell application "Dropcal"` anyway, and don't search the disk with `mdfind`: on a developer's Mac it returns hundreds of build products.
+- If it prints `none`, stop and tell the user: this needs a Dropcal for Mac release after 2.6.1 with AppleScript support (not released yet), and for `add reminder` a build that includes it. Don't try `tell application "Dropcal"` anyway, and don't search the disk with `mdfind`: on a developer's Mac it returns hundreds of build products.
 
 **2. Call it by path.**
 
@@ -139,7 +139,7 @@ A failed command exits non-zero and prints `execution error: <message> (<number>
 
 | Number | Meaning | What to do |
 |---|---|---|
-| -2740 | Syntax error: the Dropcal that was addressed has no AppleScript dictionary, or doesn't know this command | Redo step 1 of How to call and address `$DROPCAL` by path. If `$DROPCAL` is `none` or lacks the command, tell the user it needs Dropcal 2.7 or later. Don't rewrite the script to work around it. |
+| -2740 | Syntax error: the Dropcal that was addressed has no AppleScript dictionary, or doesn't know this command | Redo step 1 of How to call and address `$DROPCAL` by path. If `$DROPCAL` is `none` or lacks the command, tell the user it needs a Dropcal release after 2.6.1 with AppleScript support (not released yet). Don't rewrite the script to work around it. |
 | -1728 | Dropcal doesn't understand the command | Same as -2740. |
 | -1743 | The terminal isn't allowed to control Dropcal | Tell the user to allow it in System Settings > Privacy & Security > Automation, and stop. |
 | -600 | Dropcal isn't running and couldn't be launched | Tell the user. |

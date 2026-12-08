@@ -1,81 +1,117 @@
 ---
 name: dropcal
-description: Read the user's reminders and calendar events from Dropcal for Mac, schedule a reminder on a date or time, or show a date in Dropcal, by running Dropcal's AppleScript commands with osascript. Use when the user asks about their reminders, to-dos, schedule, agenda or free time, asks to put a reminder on a day or time, or asks to open a date in Dropcal. macOS only.
+description: Add a new reminder, move an existing reminder to another date or time, read reminders and calendar events, or show a date in Dropcal for Mac, by running Dropcal's AppleScript commands with osascript. Use when the user asks to add, create or put in a reminder ("remind me to…", "add X for tomorrow at 10"), to move a reminder they already have to another day or time, asks about their reminders, to-dos, schedule, agenda or free time, or asks to open a date in Dropcal. macOS only.
 ---
 
 # Dropcal
 
-Dropcal is a Mac app that shows Apple Reminders and Calendar side by side. It has an AppleScript dictionary with four commands. Run them with `osascript`; every command returns JSON text.
+Dropcal is a Mac app that shows Apple Reminders and Calendar side by side. Its AppleScript dictionary has five commands. Run them with `osascript`; every command returns JSON text.
+
+## Pick the command first
+
+| The user wants to… | Command | Look anything up first? |
+|---|---|---|
+| **add / create / put in** a reminder ("add 'Test' tomorrow at 10") | `add reminder` | **No.** Don't fetch reminders to look for an existing one. Run `add reminder` directly. |
+| **move** a reminder they already have to another day or time ("move 'Test' to Friday") | `schedule reminder` | Yes: `fetch reminders` to get its `id`. |
+| see reminders | `fetch reminders` | No. |
+| see events, the schedule, free time | `fetch events` | No. |
+| open a date in Dropcal | `show calendar` | No. |
+
+When the request says "add", "create" or "put in", it is a new reminder even if one with a similar title exists.
 
 ## How to call
 
+**1. Pick the Dropcal to talk to, once, at the start.** A Mac can have several copies (the App Store version and development builds). Only a copy that contains `Contents/Resources/Dropcal.sdef` understands these commands, and `tell application "Dropcal"` may reach one that doesn't. Run this once and reuse `$DROPCAL` for every call in the task:
+
 ```bash
-osascript -e 'tell application "Dropcal" to fetch reminders'
+NEED="add reminder"   # the command this task needs
+DROPCAL=$( { lsappinfo list | awk '/\) "Dropcal" ASN:/{f=1} f&&/bundle path=/{sub(/.*bundle path="/,"");sub(/".*/,"");print;f=0}'; echo /Applications/Dropcal.app; } | while IFS= read -r p; do grep -qs "name=\"$NEED\"" "$p/Contents/Resources/Dropcal.sdef" && { echo "$p"; break; }; done ); echo "${DROPCAL:-none}"
 ```
 
-- Use single quotes around the script and double quotes for AppleScript strings inside it.
-- Pass a multi-line script with several `-e` arguments or a quoted heredoc (`osascript <<'EOF' ... EOF`).
-- **Run osascript outside the Claude Code sandbox from the first call** (for example, Bash with `dangerouslyDisableSandbox: true`). Inside the sandbox, Apple events always fail with error `-10004` (privilege violation), so don't try it there first.
-- If more than one copy of Dropcal is installed (for example a development build and the App Store version), `tell application "Dropcal"` may reach a copy without these commands and fail with `-1728` or "doesn't understand". Then address one copy by path, `tell application "/Applications/Dropcal.app" to fetch reminders`, choosing it in this order:
-  1. **The running Dropcal.** Get its path with
-     `lsappinfo list | awk '/\) "Dropcal" ASN:/{f=1} f&&/bundle path=/{sub(/.*bundle path="/,"");sub(/".*/,"");print;f=0}'`
-     (prints nothing when Dropcal isn't running).
-  2. **`/Applications/Dropcal.app`**, if it exists.
-  3. Otherwise ask the user for the path. Don't search the disk with `mdfind` and pick one: on a developer's Mac it returns hundreds of build products. Never use a path containing `iphoneos`, `iphonesimulator` or `.appex` (iOS and widget builds), or an app named `TimeDrop.app` (the old name).
-- To see which copy a `tell application "Dropcal"` actually reached, run the `lsappinfo` line above right after the call; the command launches Dropcal if it wasn't running.
-- The first call from a terminal shows a macOS prompt asking to let the terminal control Dropcal. Error `-1743` means that permission was denied; tell the user to turn it on in System Settings > Privacy & Security > Automation (their terminal app > Dropcal) and stop.
-- Error `-600` means Dropcal is not running and could not be launched; `-1728` / "doesn't understand" means the copy of Dropcal that answered is too old to have these commands, or is the wrong copy (see above). Tell the user instead of retrying the same call.
+Set `NEED` to the command the task uses (`add reminder`, `fetch reminders`, …). It takes the first running Dropcal whose dictionary has that command, otherwise `/Applications/Dropcal.app` if its dictionary has it.
+
+- If it prints `none`, stop and tell the user: this needs a Dropcal for Mac with AppleScript support (2.7 or later), and for `add reminder` a build that includes it. Don't try `tell application "Dropcal"` anyway, and don't search the disk with `mdfind`: on a developer's Mac it returns hundreds of build products.
+
+**2. Call it by path.**
+
+```bash
+osascript -e "tell application \"$DROPCAL\" to fetch reminders"
+```
+
+- Pass text that comes from the user (titles, list names) as arguments, not inside the script, so quotes in it can't break the script:
+
+  ```bash
+  osascript - "Buy milk" "2026-12-10T10:00" <<EOF
+  on run argv
+      tell application "$DROPCAL" to add reminder titled (item 1 of argv) due (item 2 of argv)
+  end run
+  EOF
+  ```
+
+  The heredoc is unquoted so `$DROPCAL` expands; the application path itself must be literal text in the script, or AppleScript can't find the commands.
+- **Run osascript outside the Claude Code sandbox from the first call** (for example, Bash with `dangerouslyDisableSandbox: true`). Inside the sandbox, Apple events always fail with error `-10004`, so don't try it there first.
+- The first call from a terminal shows a macOS prompt asking to let the terminal control Dropcal. Error `-1743` means that permission was denied. Tell the user to turn it on in System Settings > Privacy & Security > Automation (their terminal app > Dropcal), and stop.
 
 Parse the JSON from stdout (for example with `jq` or `python3 -c 'import json,sys; ...'`). Keys without a value are omitted, so treat every field except `id` as optional.
 
 ## Commands
 
+### add reminder
+
+```applescript
+add reminder titled "Test" due "2026-12-10T10:00"
+add reminder titled "Test" due "2026-12-10" in reminders list "Work"
+add reminder titled "Test"
+```
+
+- `titled` is required. `due` (optional): `yyyy-MM-dd` makes it due all day; `yyyy-MM-ddTHH:mm` makes it due at that time. Leave `due` out for no due date.
+- `in reminders list` (optional): a list's name or `listId`. Use the `listId` when two lists share a name. Leave it out unless the user named a list. Dropcal then uses its default list for new reminders when that list is shown and editable, otherwise the first editable list shown.
+- Returns `{"id", "title", "list", "listId", "due", "allDay"}`. Tell the user the title, list and due date from this result.
+- The new reminder goes on Dropcal's undo stack, so the user can undo it in Dropcal with ⌘Z.
+
+### schedule reminder
+
+```applescript
+schedule reminder identifier "<id>" at "2026-12-08"
+schedule reminder identifier "<id>" at "2026-12-08T15:30"
+```
+
+- Moves an **existing** reminder. It works like dropping the reminder on the calendar in Dropcal: a date makes it due all day; a date and time makes it due at that time. The reminder stays in its list.
+- **Always get the `id` from `fetch reminders` first.** Never guess an id or reuse one from an earlier session; ids from anywhere else fail with 1008.
+- Returns `{"id", "due", "allDay", "changed"}`. `changed: false` means the reminder was already due then, and nothing was written.
+- The change goes on Dropcal's undo stack (⌘Z in Dropcal).
+
 ### fetch reminders
 
 ```applescript
-tell application "Dropcal" to fetch reminders
-tell application "Dropcal" to fetch reminders tab "today"
+fetch reminders
+fetch reminders tab "today"
 ```
 
-- `tab` (optional): `"today"`, `"no due date"`, `"all"`, or the name of a saved filter shown in Dropcal. Without it, the tab currently selected in Dropcal is used, so pass `tab` whenever the answer depends on which tab it is.
-  Any tab, `all` included, can be hidden in Dropcal's settings, and a hidden tab cannot be read (error 1005). Don't assume `all` exists.
-- Returns `{"tab", "reminders": [{"id", "title", "list", "listId", "due", "allDay", "priority", "notes", "url"}]}`.
+- Returns `{"tab", "tabs", "reminders": [{"id", "title", "list", "listId", "due", "allDay", "priority", "notes", "url"}]}`. `tabs` lists the tab names you can pass, exactly as the user has them in Dropcal.
+- `tab` (optional): one of the names in `tabs`. Without it, the tab currently selected in Dropcal is used. Any tab, `all` included, can be hidden in Dropcal's settings, and a hidden tab can't be read. So don't guess tab names: when you need a particular tab, run `fetch reminders` without `tab` first and choose from its `tabs`.
 - `priority` is the EventKit value: 0 none, 1–4 high, 5 medium, 6–9 low.
-- An empty result is a normal answer: if the user asked "what's due today?" and `reminders` is empty, just say there are none. Only when the user is looking for a specific reminder or event and it isn't in the result, add that it may be in a list, tab or calendar hidden in Dropcal, which Dropcal cannot read.
+- An empty result is a normal answer: if the user asked "what's due today?" and `reminders` is empty, just say there are none. Only when the user is looking for a specific reminder and it isn't in the result, add that it may be in a list or tab hidden in Dropcal, which can't be read.
 
 ### fetch events
 
 ```applescript
-tell application "Dropcal" to fetch events from "2026-12-07" to "2026-12-13"
+fetch events from "2026-12-07" to "2026-12-13"
 ```
 
 - `from` and `to` are required. A `to` with no time includes that whole day, so `from "2026-12-07" to "2026-12-07"` is one day.
 - At most 366 days per call; split longer ranges.
 - Returns `[{"id", "title", "start", "end", "allDay", "calendar", "calendarId", "location", "notes", "url", "recurring"}]`. An all-day event's `end` is its last day (inclusive).
 
-### schedule reminder
-
-```applescript
-tell application "Dropcal" to schedule reminder identifier "<id>" at "2026-12-08"
-tell application "Dropcal" to schedule reminder identifier "<id>" at "2026-12-08T15:30"
-```
-
-- Works like dropping the reminder on the calendar in Dropcal: a date makes it due all day; a date and time makes it due at that time. The reminder stays in its list.
-- **Always get the `id` from `fetch reminders` first.** Never guess an id or reuse one from an earlier session; ids from anywhere else fail with 1008.
-- Returns `{"id", "due", "allDay", "changed"}`. `changed: false` means the reminder was already due then, and nothing was written.
-- The change goes on Dropcal's undo stack, so the user can undo it in Dropcal with ⌘Z.
-
 ### show calendar
 
 ```applescript
-tell application "Dropcal"
-    activate
-    show calendar on "2026-12-24" view "week"
-end tell
+activate
+show calendar on "2026-12-24" view "week"
 ```
 
 - `on` (optional): the date to show; defaults to today. `view` (optional): `"year"`, `"month"`, `"week"` or `"day"`; defaults to the current view. Week, day and year need Dropcal Pro.
-- macOS does not let Dropcal bring itself to the front. **Send `activate` first** when the user should see the window.
+- macOS does not let Dropcal bring itself to the front. **Send `activate` first**, in the same `tell` block, when the user should see the window.
 - Returns `{"date", "view"}`.
 
 ## Dates
@@ -87,27 +123,39 @@ end tell
 
 ## What Dropcal can see
 
-Results contain only the lists, tabs and calendars that are visible in Dropcal. If the user expects something that is missing, it may be in a list or calendar hidden in Dropcal's settings; say so rather than concluding it does not exist.
+Results contain only the lists, tabs and calendars that are visible in Dropcal, and new reminders can only go to lists shown in Dropcal. If the user expects something that is missing, it may be hidden in Dropcal's settings; say so rather than concluding it doesn't exist.
 
 ## Before writing
 
-`schedule reminder` changes the user's Reminders data, which syncs to their other devices. Before running it, tell the user which reminder (title and list) will be due when, and wait for a clear yes. Scheduling several reminders needs one confirmation that lists all of them. Reading (`fetch reminders`, `fetch events`) and `show calendar` need no confirmation.
+`add reminder` and `schedule reminder` change the user's Reminders, which sync to their other devices.
+
+- **add reminder**: when the user's request already gives the title and the date or time ("add 'Test' tomorrow at 10"), that request is the go-ahead. Run it without asking again, then report what was created. Ask first only when you had to guess something the user didn't say, such as which of several lists, or what "this afternoon" means.
+- **schedule reminder**: you picked the reminder from a search, so tell the user which reminder (title and list) will be due when, and wait for a clear yes. Moving several reminders needs one confirmation that lists all of them.
+- Reading (`fetch reminders`, `fetch events`) and `show calendar` need no confirmation.
 
 ## Errors
 
-A failed command exits non-zero and prints `execution error: <message> (<number>)` on stderr.
+A failed command exits non-zero and prints `execution error: <message> (<number>)` on stderr. A compile error prints `syntax error: … (-2740)` instead.
 
 | Number | Meaning | What to do |
 |---|---|---|
+| -2740 | Syntax error: the Dropcal that was addressed has no AppleScript dictionary, or doesn't know this command | Redo step 1 of How to call and address `$DROPCAL` by path. If `$DROPCAL` is `none` or lacks the command, tell the user it needs Dropcal 2.7 or later. Don't rewrite the script to work around it. |
+| -1728 | Dropcal doesn't understand the command | Same as -2740. |
+| -1743 | The terminal isn't allowed to control Dropcal | Tell the user to allow it in System Settings > Privacy & Security > Automation, and stop. |
+| -600 | Dropcal isn't running and couldn't be launched | Tell the user. |
 | 1000 | Dropcal is not ready (just launched, or the welcome walkthrough is open) | Wait a few seconds and retry once. If it persists, ask the user to open Dropcal's main window and finish the walkthrough. |
-| 1001 | Invalid or nonexistent date (including a time skipped by a daylight saving change) | If the format was wrong, fix it to `yyyy-MM-dd` or `yyyy-MM-ddTHH:mm` and retry. If the format was right but the date doesn't exist (for example `2026-02-30`, or a time skipped by daylight saving), don't pick another date yourself: ask the user which date they meant. You may offer one close candidate, e.g. "There is no February 30. Did you mean February 28?", but run nothing until they answer. |
+| 1001 | Invalid or nonexistent date (including a time skipped by a daylight saving change) | If the format was wrong, fix it to `yyyy-MM-dd` or `yyyy-MM-ddTHH:mm` and retry. If the format was right but the date doesn't exist (for example `2026-02-30`), don't pick another date yourself: ask the user which date they meant. You may offer one close candidate, e.g. "There is no February 30. Did you mean February 28?", but run nothing until they answer. |
 | 1002 | Range end is not after its start | Swap or fix `from` / `to`. |
 | 1003 | Range is longer than 366 days | Split into several calls and merge the results. |
 | 1004 | Unknown view name | Use `year`, `month`, `week` or `day`. |
-| 1005 | No visible tab with that name | Pick a tab name from the list in the error message (for example `Tabs shown in Dropcal: "today", "no due date", "Work".`) and use it exactly as written. If the message lists no tab names (older Dropcal), try `today` and `no due date`, and ask the user for the names of their saved filters. |
+| 1005 | No visible tab with that name | Choose from `tabs` in a `fetch reminders` result, or from the names listed in the error message, exactly as written. |
 | 1006 | The view needs Dropcal Pro | Tell the user; offer `month` instead. Do not retry. |
 | 1007 | The view is not available on this Mac | Use another view. |
-| 1008 | No reminder with that id is shown in Dropcal | Fetch again and use an id from the new result: first `fetch reminders tab "all"`. If that returns 1005 (the `all` tab is hidden), fetch each tab listed in the 1005 message in turn until you find the reminder. If it is in none of them, tell the user it isn't shown in Dropcal. |
-| 1009 | The reminder is in a read-only list | Tell the user it cannot be changed from Dropcal. |
-| 1010 | Dropcal could not save the change | Tell the user to check Dropcal; do not retry in a loop. |
+| 1008 | No reminder with that id is shown in Dropcal | Run `fetch reminders` again and use an id from the new result. If it isn't in the current tab, fetch each name in `tabs` in turn until you find it. If it is in none of them, tell the user it isn't shown in Dropcal. |
+| 1009 | The reminder is in a read-only list | Tell the user it can't be changed from Dropcal. |
+| 1010 | Dropcal could not save the change | Tell the user to check Dropcal; don't retry in a loop. |
 | 1011 | Dropcal has no access to Reminders or Calendars (named in the message) | Tell the user to allow Dropcal in System Settings > Privacy & Security > Reminders / Calendars. |
+| 1012 | The title is empty | Ask the user what the reminder should say. |
+| 1013 | No list with that name is shown in Dropcal | The message lists the lists you can add to. Pick the one the user meant, or ask if it's unclear. Retry once. |
+| 1014 | The list is read-only | Tell the user and ask which other list to use, or leave out `in reminders list` to use the default list. |
+| 1015 | No editable list is shown in Dropcal | Tell the user to show at least one editable reminder list in Dropcal's settings. Don't create the reminder another way, such as in the Reminders app, unless the user asks. |

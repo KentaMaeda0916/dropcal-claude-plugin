@@ -1,17 +1,18 @@
 # Dropcal plugin for Claude Code
 
-Lets Claude Code read your reminders and calendar events from [Dropcal](https://timedrop.pages.dev/) for Mac, put a reminder on a day or time, and open a date in Dropcal. It runs Dropcal's AppleScript commands with `osascript`; no server or API key is involved.
+Lets Claude Code add reminders, move them to another day or time, read your reminders and calendar events from [Dropcal](https://timedrop.pages.dev/) for Mac, and open a date in Dropcal. It runs Dropcal's AppleScript commands with `osascript`; no server or API key is involved.
 
 Ask things like:
 
 - "What's on my reminders for today?"
 - "What does my week look like?"
-- "Put 'Renew passport' on Friday at 10:00." (Claude asks before changing anything.)
+- "Add 'Renew passport' for tomorrow at 10:00."
+- "Move 'Renew passport' to Friday." (Claude asks before moving it.)
 - "Show December 24 in Dropcal, week view."
 
 ## Requirements
 
-- macOS with **Dropcal for Mac that includes AppleScript support** — the first release after 2.6.1 ([KentaMaeda0916/TimeDrop#1234](https://github.com/KentaMaeda0916/TimeDrop/pull/1234)) or later. Older versions don't have the commands, and `osascript` reports that Dropcal doesn't understand them.
+- macOS with **Dropcal for Mac 2.7 or later (not released yet)**, which adds the AppleScript commands ([KentaMaeda0916/TimeDrop#1234](https://github.com/KentaMaeda0916/TimeDrop/pull/1234)). The current release, 2.6.1, has no AppleScript dictionary, so the skill tells you it needs 2.7 and stops.
 - [Claude Code](https://claude.com/claude-code).
 - Week, day and year views in `show calendar` need Dropcal Pro. Everything else works on the free version.
 
@@ -45,12 +46,14 @@ Apple events don't get through Claude Code's sandbox: `osascript` inside it fail
 ## What Claude can see and change
 
 - Only the reminder lists, tabs and calendars that are visible in Dropcal. Hide a list or calendar in Dropcal's settings to keep it out.
-- The only change it can make is setting a reminder's due date or time (`schedule reminder`). Claude confirms with you first, and you can undo it in Dropcal with ⌘Z. It can't create, complete, or delete reminders or events.
+- Reading covers only those; new reminders go only to lists shown in Dropcal.
+- It can make two kinds of change: add a reminder (`add reminder`) and change an existing reminder's due date or time (`schedule reminder`). Claude adds a reminder when you ask for one with its title and time, and asks before moving an existing one. You can undo either in Dropcal with ⌘Z. It can't complete or delete reminders, or create or change events.
 
 ## Commands
 
 | Command | Example |
 |---|---|
+| `add reminder titled … [due …] [in reminders list …]` | `tell application "Dropcal" to add reminder titled "Renew passport" due "2026-12-10T10:00"` |
 | `fetch reminders [tab …]` | `tell application "Dropcal" to fetch reminders tab "today"` |
 | `fetch events from … to …` | `tell application "Dropcal" to fetch events from "2026-12-07" to "2026-12-13"` |
 | `schedule reminder identifier … at …` | `tell application "Dropcal" to schedule reminder identifier "<id>" at "2026-12-08T15:30"` |

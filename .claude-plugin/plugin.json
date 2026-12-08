@@ -1,7 +1,7 @@
 {
   "name": "dropcal",
-  "description": "Read reminders and events from Dropcal for Mac, schedule reminders, and show dates, through Dropcal's AppleScript dictionary.",
-  "version": "1.0.3",
+  "description": "Add and move reminders, read reminders and events, and show dates in Dropcal for Mac, through Dropcal's AppleScript dictionary.",
+  "version": "1.0.4",
   "author": {
     "name": "Kenta Maeda",
     "url": "https://github.com/KentaMaeda0916"

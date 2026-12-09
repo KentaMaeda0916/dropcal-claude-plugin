@@ -202,6 +202,7 @@ test("osascript results become tool text or tool errors with a hint", () => {
   assert.match(dated, /^Dropcal error 1001: Dropcal got an error: Invalid date "x"\.\nUse yyyy-MM-dd\.\nInvalid or nonexistent date/);
   assert.match(message(read, failure("0:5: syntax error: Expected end of line. (-2741)\n")), /^Dropcal error -2741: .*\n.*dictionary/);
   assert.match(message(read, failure("execution error: Not authorized. (-1743)\n")), /Automation.*and stop/);
+  assert.match(message(write, failure('execution error: No open reminder with identifier "x". (1008)\n')), /came from add_reminder moments ago.*retry once/);
   assert.equal(message(read, failure("execution error: Something new. (4242)\n")), "Dropcal error 4242: Something new.");
   assert.equal(message(read, failure("osascript: weird\n")), "osascript: weird");
 

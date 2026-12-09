@@ -70,6 +70,7 @@ Results contain only the lists and calendars that are visible in Dropcal (tabs h
 A failed tool returns `Dropcal error <number>: <message>` followed by what to do. Follow that line. In particular:
 
 - **1001** (nonexistent date, such as `2026-02-30`): don't pick another date yourself. Ask the user which date they meant; you may offer one close candidate ("There is no February 30. Did you mean February 28?"), but run nothing until they answer.
+- **1008** right after `add_reminder` (moving or deleting the reminder you just added): Dropcal can take a few seconds to see a new reminder. Wait a few seconds and retry once.
 - **1006** (view needs Pro): tell the user and offer `month`. Don't retry.
 - **1010** (couldn't save): tell the user to check Dropcal. Don't retry in a loop.
 - **1015** (no editable list shown): don't create the reminder another way, such as in the Reminders app, unless the user asks.

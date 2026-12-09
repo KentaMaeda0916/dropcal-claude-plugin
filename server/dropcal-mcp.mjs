@@ -175,7 +175,7 @@ const ERROR_HINTS = {
   1005: "No tab with that name. Use a name from `tabs` in a fetch_reminders result, exactly as written.",
   1006: "The view needs Dropcal Pro. Tell the user and offer month instead; don't retry.",
   1007: "The view is not available on this Mac. Use another view.",
-  1008: "No open reminder with that id. Run fetch_reminders with tab \"all\" again; if it isn't there, it is completed, snoozed, deleted or in a hidden list.",
+  1008: "No open reminder with that id. If the id came from add_reminder moments ago, Dropcal may not have loaded the new reminder yet: wait a few seconds and retry once. Otherwise run fetch_reminders with tab \"all\" again; if it isn't there, it is completed, snoozed, deleted or in a hidden list.",
   1009: "The reminder is in a read-only list and can't be changed from Dropcal.",
   1010: "Dropcal could not save the change. Tell the user to check Dropcal; don't retry in a loop.",
   1011: "Dropcal has no access to Reminders or Calendars. Tell the user to allow it in System Settings > Privacy & Security.",

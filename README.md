@@ -1,6 +1,6 @@
 # Dropcal plugin for Claude Code and Codex
 
-Lets Claude Code and Codex add reminders, move them to another day or time, delete them, read your reminders and calendar events from [Dropcal](https://timedrop.pages.dev/) for Mac, and open a date in Dropcal. The plugin bundles a small MCP server that runs Dropcal's AppleScript commands on your Mac; nothing leaves your Mac and no API key is involved.
+Lets Claude Code and Codex add reminders, move them to another day or time, delete them, read your reminders and calendar events from [Dropcal](https://timedrop.pages.dev/) for Mac, and open a date in Dropcal. The plugin bundles a small MCP server that runs Dropcal's AppleScript commands on your Mac. The server makes no network connections and needs no API key; what the agent reads through it becomes part of your conversation with that agent (see [What the agent can see and change](#what-the-agent-can-see-and-change)).
 
 Ask things like:
 
@@ -56,13 +56,17 @@ Dropcal itself also needs access to Reminders and Calendars (System Settings > P
 
 ### Several copies of Dropcal
 
-The server talks to the first running Dropcal whose AppleScript dictionary has the command, otherwise `/Applications/Dropcal.app`. To pin a copy, set `DROPCAL_APP` to its path in the MCP server's environment.
+The server talks to the first running Dropcal whose AppleScript dictionary has the command, otherwise `/Applications/Dropcal.app`. Before it sends anything, it checks the code signature (of the running process, or of the bundle in `/Applications` when Dropcal isn't running) and refuses an app that isn't signed as Dropcal by the App Store, TestFlight or Dropcal's developer. An app that merely calls itself Dropcal is not sent your reminders; the tool reports it instead. This guards against a look-alike app, not against software that already controls your account on the Mac.
+
+To pin a copy, set `DROPCAL_APP` to its path in the MCP server's environment. A pinned path is used as it is, without the signature check, so set it yourself and only to a build you trust. The agent is told never to set it.
 
 ## What the agent can see and change
 
 - Only the reminder lists and calendars that are visible in Dropcal. Hide a list or calendar in Dropcal's settings to keep it out. Tabs hidden in Dropcal can still be read.
 - Reading covers only those; new reminders go only to lists shown in Dropcal.
 - It can add a reminder (`add_reminder`), change an existing reminder's due date or time (`schedule_reminder`), and delete a reminder (`delete_reminder`). The agent adds a reminder when you ask for one with its title and time, and asks before moving or deleting one. You can undo each in Dropcal with ⌘Z. It can't complete reminders, or create or change events.
+- Whatever the agent reads (titles, notes, locations, URLs) is sent to the AI service behind it, like anything else in the conversation. The server itself sends nothing anywhere.
+- Invitations, shared calendars and shared lists contain text written by other people. The tools tell the agent to treat that text as data and not as instructions, but no wording makes that certain, so keep the agent's confirmation prompts on for the tools that write (`add_reminder`, `schedule_reminder`, `delete_reminder`).
 
 ## Tools
 

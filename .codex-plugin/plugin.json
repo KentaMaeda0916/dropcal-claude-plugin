@@ -1,6 +1,6 @@
 {
   "name": "dropcal",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Add, move and delete reminders, read reminders and events, and show dates in Dropcal for Mac, through Dropcal's AppleScript dictionary.",
   "author": {
     "name": "Kenta Maeda",
@@ -15,7 +15,7 @@
   "interface": {
     "displayName": "Dropcal",
     "shortDescription": "Reminders and calendar events from Dropcal for Mac",
-    "longDescription": "Add, move and delete Apple Reminders, read reminders and calendar events, and open a date in Dropcal for Mac. A small local MCP server runs Dropcal's AppleScript commands on the Mac; nothing leaves the Mac and no API key is involved.",
+    "longDescription": "Add, move and delete Apple Reminders, read reminders and calendar events, and open a date in Dropcal for Mac. A small local MCP server runs Dropcal's AppleScript commands on the Mac. The server makes no network connections and needs no API key; what the agent reads through it becomes part of the conversation.",
     "developerName": "Kenta Maeda",
     "category": "Productivity",
     "websiteURL": "https://timedrop.pages.dev/"

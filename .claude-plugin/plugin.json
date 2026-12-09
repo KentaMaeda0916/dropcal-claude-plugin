@@ -1,7 +1,7 @@
 {
   "name": "dropcal",
   "description": "Add, move and delete reminders, read reminders and events, and show dates in Dropcal for Mac, through Dropcal's AppleScript dictionary.",
-  "version": "1.0.5",
+  "version": "1.1.0",
   "author": {
     "name": "Kenta Maeda",
     "url": "https://github.com/KentaMaeda0916"
@@ -9,5 +9,11 @@
   "homepage": "https://timedrop.pages.dev/",
   "repository": "https://github.com/KentaMaeda0916/dropcal-claude-plugin",
   "license": "MIT",
-  "keywords": ["dropcal", "reminders", "calendar", "applescript", "macos"]
+  "keywords": ["dropcal", "reminders", "calendar", "applescript", "macos"],
+  "mcpServers": {
+    "dropcal": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/server/dropcal-mcp.mjs"]
+    }
+  }
 }

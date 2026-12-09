@@ -1,67 +1,89 @@
-# Dropcal plugin for Claude Code
+# Dropcal plugin for Claude Code and Codex
 
-Lets Claude Code add reminders, move them to another day or time, delete them, read your reminders and calendar events from [Dropcal](https://timedrop.pages.dev/) for Mac, and open a date in Dropcal. It runs Dropcal's AppleScript commands with `osascript`; no server or API key is involved.
+Lets Claude Code and Codex add reminders, move them to another day or time, delete them, read your reminders and calendar events from [Dropcal](https://timedrop.pages.dev/) for Mac, and open a date in Dropcal. The plugin bundles a small MCP server that runs Dropcal's AppleScript commands on your Mac; nothing leaves your Mac and no API key is involved.
 
 Ask things like:
 
 - "What's on my reminders for today?"
 - "What does my week look like?"
 - "Add 'Renew passport' for tomorrow at 10:00."
-- "Move 'Renew passport' to Friday." (Claude asks before moving it.)
-- "Delete 'Renew passport'." (Claude asks before deleting it.)
+- "Move 'Renew passport' to Friday." (The agent asks before moving it.)
+- "Delete 'Renew passport'." (The agent asks before deleting it.)
 - "Show December 24 in Dropcal, week view."
 
 ## Requirements
 
-- macOS with **a Dropcal for Mac release after 2.6.1 with AppleScript support (not released yet)** ([KentaMaeda0916/TimeDrop#1234](https://github.com/KentaMaeda0916/TimeDrop/pull/1234)). The current release, 2.6.1, has no AppleScript dictionary, so the skill tells you it needs a newer Dropcal and stops.
-- [Claude Code](https://claude.com/claude-code).
-- Week, day and year views in `show calendar` need Dropcal Pro. Everything else works on the free version.
+- macOS with **a Dropcal for Mac release after 2.6.1 with AppleScript support (not released yet)** ([KentaMaeda0916/TimeDrop#1234](https://github.com/KentaMaeda0916/TimeDrop/pull/1234)). The current release, 2.6.1, has no AppleScript dictionary, so the tools report that a newer Dropcal is needed.
+- [Node.js](https://nodejs.org/) 18 or later (`node` on your `PATH`). The MCP server is one file with no dependencies, so there is nothing to `npm install`. Desktop apps may not see a `node` installed through nvm or a shell profile; if the tools don't appear there, install Node from nodejs.org or Homebrew, or start the app from a terminal.
+- [Claude Code](https://claude.com/claude-code) or [Codex](https://developers.openai.com/codex).
+- Week, day and year views in `show_calendar` need Dropcal Pro. Everything else works on the free version.
 
 ## Install
 
-In Claude Code:
+### Claude Code
 
 ```
 /plugin marketplace add KentaMaeda0916/dropcal-claude-plugin
 /plugin install dropcal@dropcal
 ```
 
-Or run `/plugin`, add the marketplace `KentaMaeda0916/dropcal-claude-plugin`, and install **dropcal** from it. Restart Claude Code if the skill doesn't show up right away.
+Or run `/plugin`, add the marketplace `KentaMaeda0916/dropcal-claude-plugin`, and install **dropcal** from it. Restart Claude Code if the tools don't show up right away.
+
+### Codex
+
+```
+codex plugin marketplace add KentaMaeda0916/dropcal-claude-plugin
+codex plugin add dropcal@dropcal
+```
+
+Or enter `/plugins` in Codex and install **dropcal** from the `dropcal` marketplace. Start a new session afterwards.
+
+### Other MCP clients
+
+Any MCP client can run the server directly: point it at `node /path/to/dropcal-claude-plugin/server/dropcal-mcp.mjs` (stdio). The skill in `skills/dropcal/SKILL.md` holds the guidance on when to confirm before writing; clients without skills only get the tool descriptions.
 
 ## Permissions
 
 ### Automation (macOS)
 
-The app that runs `osascript` — your terminal, or the Claude desktop app — needs permission to control Dropcal. The first time Claude calls Dropcal, macOS asks:
+The app that runs the MCP server needs permission to control Dropcal: your terminal for Claude Code or Codex in a terminal, or the desktop app you use them in. The first time the agent calls Dropcal, macOS asks:
 
 > "Terminal" wants access to control "Dropcal".
 
-Click **OK**. If you clicked **Don't Allow** (error `-1743`), turn it on in **System Settings > Privacy & Security > Automation**, under your terminal app, then try again.
+Click **OK**. If you clicked **Don't Allow** (error `-1743`), turn it on in **System Settings > Privacy & Security > Automation**, under that app, then try again.
 
 Dropcal itself also needs access to Reminders and Calendars (System Settings > Privacy & Security > Reminders / Calendars), which you granted when you set it up.
 
-### Claude Code sandbox
+### Several copies of Dropcal
 
-Apple events don't get through Claude Code's sandbox: `osascript` inside it fails with error `-10004`. The skill tells Claude to run `osascript` outside the sandbox, so Claude Code will ask you to approve those commands. Allow them, or add a permission rule for `Bash(osascript:*)`.
+The server talks to the first running Dropcal whose AppleScript dictionary has the command, otherwise `/Applications/Dropcal.app`. To pin a copy, set `DROPCAL_APP` to its path in the MCP server's environment.
 
-## What Claude can see and change
+## What the agent can see and change
 
 - Only the reminder lists and calendars that are visible in Dropcal. Hide a list or calendar in Dropcal's settings to keep it out. Tabs hidden in Dropcal can still be read.
 - Reading covers only those; new reminders go only to lists shown in Dropcal.
-- It can add a reminder (`add reminder`), change an existing reminder's due date or time (`schedule reminder`), and delete a reminder (`delete reminder`). Claude adds a reminder when you ask for one with its title and time, and asks before moving or deleting one. You can undo each in Dropcal with ⌘Z. It can't complete reminders, or create or change events.
+- It can add a reminder (`add_reminder`), change an existing reminder's due date or time (`schedule_reminder`), and delete a reminder (`delete_reminder`). The agent adds a reminder when you ask for one with its title and time, and asks before moving or deleting one. You can undo each in Dropcal with ⌘Z. It can't complete reminders, or create or change events.
 
-## Commands
+## Tools
 
-| Command | Example |
+| Tool | Dropcal command |
 |---|---|
-| `add reminder titled … [due …] [in reminders list …]` | `tell application "Dropcal" to add reminder titled "Renew passport" due "2026-12-10T10:00"` |
-| `fetch reminders [tab …]` | `tell application "Dropcal" to fetch reminders tab "today"` |
-| `fetch events from … to …` | `tell application "Dropcal" to fetch events from "2026-12-07" to "2026-12-13"` |
-| `schedule reminder identifier … at …` | `tell application "Dropcal" to schedule reminder identifier "<id>" at "2026-12-08T15:30"` |
-| `delete reminder identifier …` | `tell application "Dropcal" to delete reminder identifier "<id>"` |
-| `show calendar [on …] [view …]` | `tell application "Dropcal" to show calendar on "2026-12-24" view "week"` |
+| `add_reminder {title, due?, list?}` | `add reminder titled … [due …] [in reminders list …]` |
+| `fetch_reminders {tab?}` | `fetch reminders [tab …]` |
+| `fetch_events {from, to}` | `fetch events from … to …` |
+| `schedule_reminder {id, at}` | `schedule reminder identifier … at …` |
+| `delete_reminder {id}` | `delete reminder identifier …` |
+| `show_calendar {date?, view?}` | `show calendar [on …] [view …]` |
 
-Every command returns JSON. See [`skills/dropcal/SKILL.md`](skills/dropcal/SKILL.md) for the fields, date formats and error numbers.
+Every tool returns JSON. See [`skills/dropcal/SKILL.md`](skills/dropcal/SKILL.md) for the fields, date formats and errors.
+
+## Development
+
+```
+npm test
+```
+
+Runs the server's tests with Node's built-in test runner. Set `DROPCAL_APP` to a Dropcal.app that has the AppleScript dictionary to also check every script against it.
 
 ## License
 

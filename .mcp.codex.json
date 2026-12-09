@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "dropcal": {
+      "command": "node",
+      "args": ["./server/dropcal-mcp.mjs"],
+      "cwd": "./"
+    }
+  }
+}

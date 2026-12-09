@@ -1,7 +1,7 @@
 {
   "$schema": "https://code.claude.com/schemas/marketplace.json",
   "name": "dropcal",
-  "description": "Claude Code plugin for Dropcal, the Mac app that puts Apple Reminders on your calendar.",
+  "description": "Claude Code and Codex plugin for Dropcal, the Mac app that puts Apple Reminders on your calendar.",
   "owner": {
     "name": "Kenta Maeda",
     "url": "https://github.com/KentaMaeda0916"

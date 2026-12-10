@@ -9,7 +9,7 @@ import { readFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 
-const SERVER_INFO = { name: "dropcal", version: "1.1.1" };
+const SERVER_INFO = { name: "dropcal", version: "1.1.2" };
 const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const OSASCRIPT_TIMEOUT_MS = 55_000;
 const CODESIGN_TIMEOUT_MS = 10_000;
@@ -177,10 +177,10 @@ const ERROR_HINTS = {
   "-10004": "Apple events were blocked, most likely by a sandbox around the MCP server. Tell the user the server has to run outside the agent's sandbox.",
   "-600": "Dropcal isn't running and couldn't be launched. Tell the user.",
   "-1712": "Dropcal didn't answer the Apple event in time. Tell the user to check that Dropcal is responding.",
-  "-2740": "This Dropcal has no AppleScript dictionary for the command. It needs a Dropcal for Mac release after 2.6.1 with AppleScript support.",
+  "-2740": "This Dropcal has no AppleScript dictionary for the command. It needs Dropcal for Mac 2.7.0 or later. Ask the user to update Dropcal from the App Store.",
   "-2741": "This Dropcal's dictionary doesn't have the command or one of its parameters. It needs a newer Dropcal for Mac with AppleScript support.",
   "-2753": "This Dropcal's dictionary doesn't have the command or one of its parameters. It needs a newer Dropcal for Mac with AppleScript support.",
-  "-1728": "This Dropcal doesn't understand the command. It needs a Dropcal for Mac release after 2.6.1 with AppleScript support.",
+  "-1728": "This Dropcal doesn't understand the command. It needs Dropcal for Mac 2.7.0 or later. Ask the user to update Dropcal from the App Store.",
   1000: "Dropcal is not ready. Wait a few seconds and retry once; if it persists, ask the user to open Dropcal's main window and finish the walkthrough.",
   1001: "Invalid or nonexistent date. Fix the format if it was wrong; if the date doesn't exist, ask the user which date they meant instead of picking one.",
   1002: "The range end is not after its start.",
@@ -271,7 +271,7 @@ export async function pickDropcal(command, pinned, findApps, check = signatureOf
   const checked = pinned ? `DROPCAL_APP=${pinned}` : "the running copies and /Applications/Dropcal.app";
   throw new ToolError(
     `No Dropcal for Mac that understands "${command}" was found (checked ${checked}). ` +
-      "This needs a Dropcal for Mac release after 2.6.1 with AppleScript support. Tell the user; don't work around it.",
+      "This needs Dropcal for Mac 2.7.0 or later. Ask the user to update Dropcal from the App Store; don't work around it.",
   );
 }
 

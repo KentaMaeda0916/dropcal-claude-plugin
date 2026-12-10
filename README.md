@@ -13,7 +13,7 @@ Ask things like:
 
 ## Requirements
 
-- macOS with **a Dropcal for Mac release after 2.6.1 with AppleScript support (not released yet)** ([KentaMaeda0916/TimeDrop#1234](https://github.com/KentaMaeda0916/TimeDrop/pull/1234)). The current release, 2.6.1, has no AppleScript dictionary, so the tools report that a newer Dropcal is needed.
+- macOS with **[Dropcal for Mac](https://apps.apple.com/app/id6757674934) 2.7.0 or later**, which added the AppleScript dictionary. Earlier versions have none, so the tools report that Dropcal needs updating.
 - [Node.js](https://nodejs.org/) 18 or later (`node` on your `PATH`). The MCP server is one file with no dependencies, so there is nothing to `npm install`. Desktop apps may not see a `node` installed through nvm or a shell profile; if the tools don't appear there, install Node from nodejs.org or Homebrew, or start the app from a terminal.
 - [Claude Code](https://claude.com/claude-code) or [Codex](https://developers.openai.com/codex).
 - Week, day and year views in `show_calendar` need Dropcal Pro. Everything else works on the free version.
